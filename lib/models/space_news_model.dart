@@ -3,10 +3,10 @@ class SpaceNews {
   final int id;
   final String title;
   final String imageUrl;
-  final String newsSite; // Sumber berita (NASA, SpaceNews, dll)
+  final String newsSite;
   final String summary;
   final String publishedAt;
-  final String url; // Link baca selengkapnya
+  final String url;
 
   SpaceNews({
     required this.id,

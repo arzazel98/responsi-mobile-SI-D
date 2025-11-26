@@ -1,8 +1,7 @@
 // screen/login_screen.dart
 import 'package:flutter/material.dart';
-import '../services/storage_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'home_screen.dart';
-import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,135 +11,124 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final StorageService _storageService = StorageService();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
 
-  void _handleLogin() async {
-    final username = _usernameController.text;
-    final password = _passwordController.text;
+  void _login() async {
+    String username = _usernameController.text;
+    String password = _passwordController.text;
 
-    if (username.isEmpty || password.isEmpty) {
-      _showMessage('Username and password cannot be empty');
-      return;
-    }
+    // Validasi input tidak boleh kosong
+    if (username.isNotEmpty && password.isNotEmpty) {
+      final prefs = await SharedPreferences.getInstance();
 
-    final success = await _storageService.loginUser(username, password);
+      // Simpan Status Login & Username untuk ditampilkan di Home
+      await prefs.setString('username', username);
+      await prefs.setBool('isLogin', true);
 
-    if (success) {
-      _showMessage('Login successful!');
-      // Arahkan ke Home Screen
       if (mounted) {
+        // Pindah ke Home Screen dan hapus riwayat Login agar tidak bisa 'back'
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const HomeScreen()),
         );
       }
     } else {
-      _showMessage('Invalid username or password. Please register first.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username dan Password tidak boleh kosong'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF151517),
+      backgroundColor: const Color(0xFF151517), // Background Gelap
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(30),
+          padding: const EdgeInsets.all(30.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
+            children: [
+              const Icon(
+                Icons.rocket_launch,
+                size: 80,
+                color: Color(0xFF6C63FF),
+              ),
+              const SizedBox(height: 20),
               const Text(
-                'Welcome Back',
-                textAlign: TextAlign.center,
+                "Space Flight News",
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 50),
-
-              // Input Username
-              _buildTextField(_usernameController, 'Username', Icons.person),
-              const SizedBox(height: 20),
-
-              // Input Password
-              _buildTextField(
-                _passwordController,
-                'Password',
-                Icons.lock,
-                isPassword: true,
-              ),
               const SizedBox(height: 40),
 
-              // Tombol Login
-              ElevatedButton(
-                onPressed: _handleLogin,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6C63FF),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+              // Input Username
+              TextField(
+                controller: _usernameController,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Username',
+                  labelStyle: const TextStyle(color: Colors.grey),
+                  filled: true,
+                  fillColor: const Color(0xFF2B2B2B),
+                  prefixIcon: const Icon(Icons.person, color: Colors.grey),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
                   ),
                 ),
-                child: const Text(
-                  'Login',
-                  style: TextStyle(fontSize: 18, color: Colors.white),
+              ),
+              const SizedBox(height: 16),
+
+              // Input Password
+              TextField(
+                controller: _passwordController,
+                obscureText: true,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  labelStyle: const TextStyle(color: Colors.grey),
+                  filled: true,
+                  fillColor: const Color(0xFF2B2B2B),
+                  prefixIcon: const Icon(Icons.lock, color: Colors.grey),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
+              const SizedBox(height: 30),
 
-              const SizedBox(height: 20),
-
-              // Tombol ke Register
-              TextButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const RegisterScreen(),
+              // Tombol Login
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _login,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6C63FF), // Warna Ungu/Biru
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                },
-                child: const Text(
-                  'Don\'t have an account? Register here',
-                  style: TextStyle(color: Colors.grey),
+                  ),
+                  child: const Text(
+                    'LOGIN',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextField(
-    TextEditingController controller,
-    String label,
-    IconData icon, {
-    bool isPassword = false,
-  }) {
-    return TextField(
-      controller: controller,
-      obscureText: isPassword,
-      style: const TextStyle(color: Colors.white),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: Colors.grey),
-        prefixIcon: Icon(icon, color: Colors.grey),
-        filled: true,
-        fillColor: const Color(0xFF2B2B2B),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
         ),
       ),
     );
